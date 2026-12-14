@@ -2,7 +2,6 @@
 // Use of this source code is governed by a BSD-style license that can be
 // found in the LICENSE file.
 
-import 'package:flutter_tools_extension_linux_prototype/flutter_tools_extension_linux_prototype.dart';
 import 'package:process/process.dart';
 import 'package:unified_analytics/unified_analytics.dart' show AiAgent;
 
@@ -52,7 +51,6 @@ import 'src/context/android_context.dart';
 import 'src/context/apple_context.dart';
 import 'src/context/tool_context.dart';
 import 'src/context/tool_dependencies.dart';
-import 'src/experimental/extension_discovery.dart';
 import 'src/features.dart';
 import 'src/hook_runner.dart';
 // Files in `isolated` are intentionally excluded from google3 tooling.
@@ -171,7 +169,6 @@ Future<void> main(List<String> args) async {
     await ToolDependencies.bootstrap(
       buildTargets: const BuildTargetsImpl(),
       enablePreRunValidator: true,
-      extensionEntryPoints: <ExtensionEntryPoint>[linuxExtensionEntryPoint],
       flutterHookRunner: FlutterHookRunnerNative(),
       logger: logger,
       nativeAssetsBuilder: const TestCompilerNativeAssetsBuilderImpl(),
