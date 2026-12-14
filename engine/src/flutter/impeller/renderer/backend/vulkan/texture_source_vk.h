@@ -11,6 +11,7 @@
 #include <optional>
 #include <vector>
 
+#include "impeller/base/thread.h"
 #include "impeller/core/formats.h"
 #include "impeller/core/texture_descriptor.h"
 #include "impeller/renderer/backend/vulkan/barrier_vk.h"
@@ -88,6 +89,10 @@ class TextureSourceVK {
   /// @return     The texture descriptor.
   ///
   const TextureDescriptor& GetTextureDescriptor() const;
+
+  /// @brief      Returns whether the backing Vulkan image and views are still
+  ///             valid. Returns false after context teardown invalidation.
+  virtual bool IsValid() const { return true; }
 
   //----------------------------------------------------------------------------
   /// @brief      Get the image handle for this texture source.
@@ -226,22 +231,6 @@ class TextureSourceVK {
                                               uint32_t slice = 0u) const;
 
  protected:
-  const TextureDescriptor desc_;
-
-  explicit TextureSourceVK(TextureDescriptor desc);
-
-  /// Clear cached framebuffers and render passes before subclass members
-  /// release their VkImageView or DeviceHolderVK references.
-  ///
-  /// Must only be called from subclass destructors, as `frame_data_` is not
-  /// synchronized.
-  void ResetFrameData() { frame_data_.clear(); }
-
- private:
-  /// How many render passes and how many framebuffers are kept per
-  /// subresource. The least recently stored one is dropped past this.
-  static constexpr size_t kMaxCachedPerSubresource = 8u;
-
   struct CachedRenderPass {
     RenderPassDescriptionVK description;
     SharedHandleVK<vk::RenderPass> render_pass;
@@ -260,15 +249,45 @@ class TextureSourceVK {
     std::vector<CachedFramebuffer> framebuffers;
   };
 
-  const CachedFrameDataEntry* FindFrameData(SampleCount sample_count,
-                                            uint32_t mip_level,
-                                            uint32_t slice) const;
+  struct FrameDataCache {
+    mutable Mutex mutex;
+    // Linear-scanned because N is typically 1 and bounded by
+    // `sample_counts * mip_count * layer_count` for the rare textures that
+    // are rendered to across many subresources (e.g. a fully populated cube
+    // mip chain).
+    std::vector<CachedFrameDataEntry> entries IPLR_GUARDED_BY(mutex);
 
-  // Linear-scanned because N is typically 1 and bounded by
-  // `sample_counts * mip_count * layer_count` for the rare textures that
-  // are rendered to across many subresources (e.g. a fully populated cube
-  // mip chain).
-  std::vector<CachedFrameDataEntry> frame_data_;
+    void Clear() {
+      Lock lock(mutex);
+      entries.clear();
+    }
+  };
+
+  const TextureDescriptor desc_;
+
+  explicit TextureSourceVK(TextureDescriptor desc);
+
+  /// Clear cached framebuffers and render passes before subclass members
+  /// release their VkImageView or DeviceHolderVK references.
+  void ResetFrameData() { frame_data_->Clear(); }
+
+  std::weak_ptr<FrameDataCache> GetFrameDataCache() const {
+    return frame_data_;
+  }
+
+ private:
+  /// How many render passes and how many framebuffers are kept per
+  /// subresource. The least recently stored one is dropped past this.
+  static constexpr size_t kMaxCachedPerSubresource = 8u;
+
+  static const CachedFrameDataEntry* FindFrameData(
+      const std::vector<CachedFrameDataEntry>& entries,
+      SampleCount sample_count,
+      uint32_t mip_level,
+      uint32_t slice);
+
+  std::shared_ptr<FrameDataCache> frame_data_ =
+      std::make_shared<FrameDataCache>();
   mutable vk::ImageLayout layout_ = vk::ImageLayout::eUndefined;
 };
 
