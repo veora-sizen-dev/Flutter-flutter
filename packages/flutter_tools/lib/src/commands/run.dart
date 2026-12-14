@@ -224,6 +224,8 @@ abstract class RunCommandBase<C extends FlutterCommandContext> extends FlutterCo
         usingCISystem: usingCISystem,
         debugLogsDirectoryPath: debugLogsDirectoryPath,
         enableHcpp: explicitEnableHcpp,
+        enableSkoretext: enableSkoretext,
+        enableSkunicodeApple: enableSkunicodeApple,
         testFlag: testFlag,
         iosProfileDebugger: iosProfileDebugger,
         traceSystrace: traceSystrace,
@@ -279,6 +281,8 @@ abstract class RunCommandBase<C extends FlutterCommandContext> extends FlutterCo
         ipv6: getValue(DebuggingOptionDescriptors.ipv6),
         printDtd: getValue(CommonOptions.printDtd),
         enableHcpp: explicitEnableHcpp,
+        enableSkoretext: enableSkoretext,
+        enableSkunicodeApple: enableSkunicodeApple,
         testFlag: testFlag,
         iosProfileDebugger: iosProfileDebugger,
       );
