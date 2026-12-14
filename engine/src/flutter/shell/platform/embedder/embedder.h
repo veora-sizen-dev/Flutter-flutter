@@ -1818,6 +1818,11 @@ typedef struct {
   /// This is usually used for UI testing with tools that work by querying the
   /// native accessibility, like UI Automator, XCUITest, or Appium.
   const char* identifier;
+  /// The locale of the content of this node, such as its label, value, and
+  /// hint, as a BCP 47 language tag. An empty string if the framework set no
+  /// locale for the node, in which case its content is in the application's
+  /// locale.
+  const char* locale;
 } FlutterSemanticsNode2;
 
 /// `FlutterSemanticsCustomAction` ID used as a sentinel to signal the end of a
