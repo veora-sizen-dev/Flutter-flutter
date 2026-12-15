@@ -430,6 +430,41 @@ void main() {
   });
 
   group('DesktopLogReader', () {
+    test('keeps interleaved stdout and stderr bytes separate for all listeners', () async {
+      final stdout = StreamController<List<int>>();
+      final stderr = StreamController<List<int>>();
+      final reader = DesktopLogReader();
+      final entries = <({String line, bool isStderr})>[];
+      final lines = <String>[];
+      final StreamSubscription<({String line, bool isStderr})> entrySubscription = reader.logEntries
+          .listen(entries.add);
+      final StreamSubscription<String> lineSubscription = reader.logLines.listen(lines.add);
+      addTearDown(entrySubscription.cancel);
+      addTearDown(lineSubscription.cancel);
+
+      reader.listenToProcessOutput(FakeProcess(stdout: stdout.stream, stderr: stderr.stream));
+      // Split a multibyte character on stdout, with a complete stderr line in between.
+      final List<int> stdoutBytes = utf8.encode('stdout: £\n');
+      stdout.add(stdoutBytes.sublist(0, stdoutBytes.length - 2));
+      stderr.add(utf8.encode('stderr line\n'));
+      await pumpEventQueue();
+      expect(lines, <String>['stderr line']);
+
+      stdout.add(stdoutBytes.sublist(stdoutBytes.length - 2));
+      await stdout.close();
+      // The last line still has to be forwarded when no newline was written.
+      stderr.add(utf8.encode('stderr tail'));
+      await stderr.close();
+      await pumpEventQueue();
+
+      expect(lines, <String>['stderr line', 'stdout: £', 'stderr tail']);
+      expect(entries, <({String line, bool isStderr})>[
+        (line: 'stderr line', isStderr: true),
+        (line: 'stdout: £', isStderr: false),
+        (line: 'stderr tail', isStderr: true),
+      ]);
+    });
+
     test('does not close logLines when a process exits', () async {
       final logReader = DesktopLogReader();
       final receivedLines = <String>[];
