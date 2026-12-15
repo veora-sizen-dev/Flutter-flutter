@@ -16,6 +16,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/semantics.dart';
 import 'package:flutter/services.dart';
 
+import '_hit_test_regions.dart';
 import 'binding.dart';
 import 'box.dart';
 import 'image_filter_config.dart';
@@ -3763,6 +3764,7 @@ class RenderIgnorePointer extends RenderProxyBox {
     }
     _ignoring = value;
     markNeedsSemanticsUpdate();
+    requestHitTestRegionsUpdate(owner);
   }
 
   @override
@@ -3964,6 +3966,7 @@ class RenderAbsorbPointer extends RenderProxyBox {
     }
     _absorbing = value;
     markNeedsSemanticsUpdate();
+    requestHitTestRegionsUpdate(owner);
   }
 
   @override
