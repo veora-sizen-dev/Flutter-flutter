@@ -713,6 +713,13 @@ class BuildIOSFrameworkCommand extends BuildFrameworkCommand {
       lldbHelperPythonFile.copySync(outputDirectory.childFile(lldbHelperPythonFile.basename).path);
     }
 
+    if (buildInfos.any((BuildInfo info) => info.isProfile)) {
+      logger.printWarning(
+        'Profile mode is not supported by "flutter build ios-framework". '
+        'Please migrate to "flutter build swift-package --platform ios" to use profile mode.',
+      );
+    }
+
     return FlutterCommandResult.success();
   }
 
