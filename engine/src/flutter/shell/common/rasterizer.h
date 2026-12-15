@@ -716,30 +716,48 @@ class Rasterizer final : public SnapshotDelegate,
 #endif
   }
 
-  // |SnapshotController::Delegate|
+  // |SnapshotDelegate| and |SnapshotController::Delegate|
   std::shared_ptr<impeller::AiksContext> GetAiksContext() const override {
 #if IMPELLER_SUPPORTS_RENDERING
     if (surface_) {
       return surface_->GetAiksContext();
     }
-    // There is no surface to get an AiksContext from, so construct a new one.
-    // On OpenGL ES, that requires a current context, so we can't construct one
-    // directly. Create a snapshot surface to make an offscreen context current,
-    // then return the snapshot surface's AiksContext. Only OpenGL ES provides a
-    // snapshot surface, so other backends skip this.
+    // On OpenGL ES the producer makes an offscreen context current before
+    // constructing the surface's AiksContext.
     if (snapshot_surface_producer_) {
       if (std::unique_ptr<Surface> snapshot_surface =
               snapshot_surface_producer_->CreateSnapshotSurface()) {
         return snapshot_surface->GetAiksContext();
       }
     }
-    // Other backends can construct an AiksContext directly.
-    if (auto context = impeller_context_->GetContext()) {
+    if (auto context =
+            impeller_context_ ? impeller_context_->GetContext() : nullptr;
+        context &&
+        context->GetBackendType() == impeller::Context::BackendType::kMetal) {
       return std::make_shared<impeller::AiksContext>(
           context, impeller::TypographerContextSkia::Make());
     }
 #endif
+    return CreateHeadlessAiksContext();
+  }
+
+  // |SnapshotController::Delegate|
+  std::shared_ptr<impeller::AiksContext> CreateHeadlessAiksContext()
+      const override {
+#if IMPELLER_SUPPORTS_RENDERING
+    auto context =
+        impeller_context_ ? impeller_context_->GetContext() : nullptr;
+    if (!context ||
+        context->GetBackendType() != impeller::Context::BackendType::kVulkan ||
+        !context->IsValid()) {
+      return nullptr;
+    }
+    auto headless = std::make_shared<impeller::AiksContext>(
+        context, impeller::TypographerContextSkia::Make());
+    return headless->IsValid() ? headless : nullptr;
+#else
     return nullptr;
+#endif
   }
 
   // |SnapshotController::Delegate|
