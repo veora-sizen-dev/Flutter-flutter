@@ -5,6 +5,7 @@
 #include <atk/atk.h>
 
 #include "flutter/shell/platform/linux/fl_accessible_node.h"
+#include "flutter/shell/platform/linux/fl_accessible_slider.h"
 #include "flutter/shell/platform/linux/fl_accessible_text_field.h"
 #include "flutter/shell/platform/linux/fl_engine_private.h"
 #include "flutter/shell/platform/linux/fl_view_accessible.h"
@@ -54,6 +55,9 @@ static FlAccessibleNode* create_node(FlViewAccessible* self,
 
   if (semantics->flags2->is_text_field) {
     return fl_accessible_text_field_new(engine, self->view_id, semantics->id);
+  }
+  if (semantics->flags2->is_slider) {
+    return fl_accessible_slider_new(engine, self->view_id, semantics->id);
   }
 
   return fl_accessible_node_new(engine, self->view_id, semantics->id);
@@ -297,6 +301,9 @@ void fl_view_accessible_handle_update_semantics(
         node->rect.top + node->transform.transY,
         node->rect.right - node->rect.left, node->rect.bottom - node->rect.top);
     fl_accessible_node_set_value(atk_node, node->value);
+    fl_accessible_node_set_range(atk_node, node->min_value, node->max_value);
+    fl_accessible_node_set_value_and_range(atk_node, node->value,
+                                           node->min_value, node->max_value);
     fl_accessible_node_set_text_selection(atk_node, node->text_selection_base,
                                           node->text_selection_extent);
     fl_accessible_node_set_text_direction(atk_node, node->text_direction);
